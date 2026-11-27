@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import MapView, { Marker } from 'react-native-maps'
 import { deleteDoc, doc, onSnapshot, updateDoc } from 'firebase/firestore'
-import { deleteObject, ref } from 'firebase/storage'
-import { database, storage } from '../firebase'
+import { database } from '../firebase'
+import { supabase } from '../supabase'
 import { categoryColor, categoryLabel, colors, formatDate } from '../theme'
 
 export default function ObservationScreen({ navigation, route }) {
@@ -49,7 +49,7 @@ export default function ObservationScreen({ navigation, route }) {
   async function deleteObservation() {
     navigation.goBack()
     await deleteDoc(doc(database, 'observations', observationId))
-    await deleteObject(ref(storage, observation.imagePath)).catch(() => {})
+    await supabase.storage.from('observations').remove([observation.imagePath])
   }
 
   if (!observation) {

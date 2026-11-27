@@ -19,7 +19,8 @@ Alle sager, adresser og bygherrer i appen er **fiktive testdata**.
 |---|---|
 | `App.js` | Navigation (stack), skifter mellem Login og resten af appen |
 | `AuthContext.js` | Context, der deler den indloggede bruger med alle skærme |
-| `firebase.js` | Firebase-opsætning: database, storage og auth |
+| `firebase.js` | Firebase-opsætning: database og auth |
+| `supabase.js` | Supabase-klient til billed-upload |
 | `theme.js` | Farver, startposition og hjælpefunktioner |
 | `screens/LoginScreen.js` | Login / opret bruger |
 | `screens/CaseListScreen.js` | Sagsliste, søgning, filter og log ud |
@@ -51,15 +52,18 @@ latitude, longitude
 createdBy, createdAt
 fixed (bool), fixedAt
 ```
-Billederne ligger i Storage under `observations/<caseId>/<tid>.jpg`.
+Billederne ligger i **Supabase Storage** i bucket'en `observations` under `<caseId>/<tid>.jpg`. Firestore gemmer stien og den offentlige URL.
 
-## Opsætning af Firebase
-1. Opret et projekt på https://console.firebase.google.com, og tilføj en **Web-app**. Kopiér config-objektet ind i `firebase.js`.
-2. **Authentication** → Get started → slå **Email/Password** til.
-3. **Firestore Database** → Create database. Indsæt reglerne nedenfor under *Rules*.
-4. **Storage** → Get started. Indsæt reglerne nedenfor under *Rules*.
+## Teknologier
+- **Firebase Authentication**: login med e-mail og adgangskode
+- **Cloud Firestore**: sager og observationer i realtid
+- **Supabase Storage**: billeder. Firebase Storage kræver Blaze-planen, så billederne ligger i Supabase.
 
-Firestore-regler (alle indloggede medarbejdere deler sagerne):
+## Opsætning
+**Firebase**
+1. Opret et projekt, og tilføj en Web-app. Config indsættes i `firebase.js`.
+2. Authentication: slå Email/Password til.
+3. Firestore: opret databasen, og brug denne regel:
 ```
 rules_version = '2';
 service cloud.firestore {
@@ -71,16 +75,24 @@ service cloud.firestore {
 }
 ```
 
-Storage-regler:
-```
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /observations/{caseId}/{fileName} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}
+**Supabase**
+1. Opret et projekt. URL og publishable key indsættes i `supabase.js`.
+2. Kør i SQL Editor:
+```sql
+insert into storage.buckets (id, name, public)
+values ('observations', 'observations', true);
+
+create policy "Upload billeder" on storage.objects
+for insert to anon, authenticated
+with check (bucket_id = 'observations');
+
+create policy "Se billeder" on storage.objects
+for select to anon, authenticated
+using (bucket_id = 'observations');
+
+create policy "Slet billeder" on storage.objects
+for delete to anon, authenticated
+using (bucket_id = 'observations');
 ```
 
 ## Kør appen

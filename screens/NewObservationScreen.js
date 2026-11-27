@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { addDoc, collection } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { database, storage } from '../firebase'
+import { database } from '../firebase'
+import { supabase } from '../supabase'
 import { useAuth } from '../AuthContext'
 import { categoryColor, colors } from '../theme'
 import PositionPicker, { getMyPosition } from '../components/PositionPicker'
@@ -55,11 +55,16 @@ export default function NewObservationScreen({ navigation, route }) {
 
   async function uploadImage() {
     const response = await fetch(imageUri)
-    const blob = await response.blob()
-    const imagePath = `observations/${caseId}/${Date.now()}.jpg`
-    await uploadBytes(ref(storage, imagePath), blob)
-    const imageUrl = await getDownloadURL(ref(storage, imagePath))
-    return { imagePath, imageUrl }
+    const arrayBuffer = await response.arrayBuffer()
+    const imagePath = `${caseId}/${Date.now()}.jpg`
+    const { error } = await supabase.storage
+      .from('observations')
+      .upload(imagePath, arrayBuffer, { contentType: 'image/jpeg' })
+    if (error) {
+      throw error
+    }
+    const { data } = supabase.storage.from('observations').getPublicUrl(imagePath)
+    return { imagePath, imageUrl: data.publicUrl }
   }
 
   async function save() {
