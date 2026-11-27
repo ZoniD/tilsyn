@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import MapView, { Marker } from '../components/Maps'
 import { deleteDoc, doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { database } from '../firebase'
+import { confirmAction } from '../message'
 import { supabase } from '../supabase'
 import { categoryColor, categoryLabel, colors, formatDate } from '../theme'
 
@@ -40,10 +41,7 @@ export default function ObservationScreen({ navigation, route }) {
   }
 
   function confirmDelete() {
-    Alert.alert('Slet observation', 'Er du sikker?', [
-      { text: 'Annuller', style: 'cancel' },
-      { text: 'Slet', style: 'destructive', onPress: deleteObservation },
-    ])
+    confirmAction('Slet observation', 'Er du sikker?', deleteObservation)
   }
 
   async function deleteObservation() {

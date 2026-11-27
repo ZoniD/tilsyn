@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { addDoc, collection } from 'firebase/firestore'
 import { database } from '../firebase'
+import { showMessage } from '../message'
 import { supabase } from '../supabase'
 import { useAuth } from '../AuthContext'
 import { categoryColor, colors } from '../theme'
@@ -29,7 +30,7 @@ export default function NewObservationScreen({ navigation, route }) {
   async function takePhoto() {
     const permission = await ImagePicker.requestCameraPermissionsAsync()
     if (!permission.granted) {
-      Alert.alert('Ingen adgang', 'Appen skal have adgang til kameraet.')
+      showMessage('Ingen adgang', 'Appen skal have adgang til kameraet.')
       return
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -69,7 +70,7 @@ export default function NewObservationScreen({ navigation, route }) {
 
   async function save() {
     if (!title.trim() || !imageUri || !coordinate) {
-      Alert.alert('Mangler noget', 'Udfyld titel, tag et billede og sæt en position.')
+      showMessage('Mangler noget', 'Udfyld titel, tag et billede og sæt en position.')
       return
     }
     setSaving(true)
@@ -90,7 +91,7 @@ export default function NewObservationScreen({ navigation, route }) {
       })
       navigation.goBack()
     } catch (error) {
-      Alert.alert('Fejl', 'Observationen kunne ikke gemmes: ' + error.message)
+      showMessage('Fejl', 'Observationen kunne ikke gemmes: ' + error.message)
     }
     setSaving(false)
   }

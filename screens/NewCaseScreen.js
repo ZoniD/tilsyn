@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
 import * as Location from 'expo-location'
 import { addDoc, collection } from 'firebase/firestore'
 import { database } from '../firebase'
+import { showMessage } from '../message'
 import { useAuth } from '../AuthContext'
 import { colors } from '../theme'
 import PositionPicker from '../components/PositionPicker'
@@ -24,13 +25,13 @@ export default function NewCaseScreen({ navigation, route }) {
     if (results.length > 0) {
       setCoordinate({ latitude: results[0].latitude, longitude: results[0].longitude })
     } else {
-      Alert.alert('Ikke fundet', 'Adressen kunne ikke findes. Sæt positionen på kortet i stedet.')
+      showMessage('Ikke fundet', 'Adressen kunne ikke findes. Sæt positionen på kortet i stedet.')
     }
   }
 
   async function save() {
     if (!name.trim() || !address.trim() || !coordinate) {
-      Alert.alert('Mangler noget', 'Udfyld sagsnavn og adresse, og sæt en position på kortet.')
+      showMessage('Mangler noget', 'Udfyld sagsnavn og adresse, og sæt en position på kortet.')
       return
     }
     setSaving(true)
@@ -47,7 +48,7 @@ export default function NewCaseScreen({ navigation, route }) {
       })
       navigation.goBack()
     } catch (error) {
-      Alert.alert('Fejl', 'Sagen kunne ikke gemmes: ' + error.message)
+      showMessage('Fejl', 'Sagen kunne ikke gemmes: ' + error.message)
     }
     setSaving(false)
   }

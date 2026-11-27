@@ -1,30 +1,40 @@
 import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../firebase'
 import { colors } from '../theme'
 
+function errorText(code) {
+  if (code === 'auth/invalid-email') return 'E-mailen er ikke gyldig.'
+  if (code === 'auth/missing-password') return 'Skriv en adgangskode.'
+  if (code === 'auth/weak-password') return 'Adgangskoden skal være mindst 6 tegn.'
+  if (code === 'auth/email-already-in-use') return 'Der findes allerede en bruger med den e-mail. Log ind i stedet.'
+  if (code === 'auth/invalid-credential') return 'Forkert e-mail eller adgangskode.'
+  if (code === 'auth/too-many-requests') return 'For mange forsøg. Vent lidt og prøv igen.'
+  if (code === 'auth/network-request-failed') return 'Ingen internetforbindelse.'
+  return 'Noget gik galt: ' + code
+}
+
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
 
   async function login() {
+    setError('')
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password)
-    } catch (error) {
-      Alert.alert('Login fejlede', 'Tjek e-mail og adgangskode.')
+    } catch (e) {
+      setError(errorText(e.code))
     }
   }
 
   async function signUp() {
-    if (password.length < 6) {
-      Alert.alert('For kort adgangskode', 'Adgangskoden skal være mindst 6 tegn.')
-      return
-    }
+    setError('')
     try {
       await createUserWithEmailAndPassword(auth, email.trim(), password)
-    } catch (error) {
-      Alert.alert('Kunne ikke oprette bruger', error.message)
+    } catch (e) {
+      setError(errorText(e.code))
     }
   }
 
@@ -47,11 +57,12 @@ export default function LoginScreen() {
         />
         <TextInput
           style={styles.input}
-          placeholder="Adgangskode"
+          placeholder="Adgangskode (mindst 6 tegn)"
           value={password}
           onChangeText={setPassword}
           secureTextEntry
         />
+        {error !== '' && <Text style={styles.error}>{error}</Text>}
         <Pressable style={styles.button} onPress={login}>
           <Text style={styles.buttonText}>Log ind</Text>
         </Pressable>
@@ -94,6 +105,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 12,
     fontSize: 16,
+  },
+  error: {
+    color: colors.defect,
+    fontWeight: '600',
   },
   button: {
     backgroundColor: colors.primary,
