@@ -1,0 +1,70 @@
+import { StyleSheet, Text, View } from 'react-native'
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
+import { colors } from '../theme'
+
+const SWIPE_LIMIT = 120
+
+export default function SwipeRow({ children, enabled, onSwipe }) {
+  const translateX = useSharedValue(0)
+
+  const pan = usePanGesture({
+    enabled: enabled,
+    activeOffsetX: [-15, 15],
+    failOffsetY: [-10, 10],
+    onUpdate: (event) => {
+      'worklet'
+      translateX.value = event.translationX
+    },
+    onDeactivate: () => {
+      'worklet'
+      if (Math.abs(translateX.value) > SWIPE_LIMIT) {
+        const target = translateX.value > 0 ? 500 : -500
+        translateX.value = withTiming(target, { duration: 200 }, () => {
+          scheduleOnRN(onSwipe)
+        })
+      } else {
+        translateX.value = withSpring(0)
+      }
+    },
+  })
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+    opacity: 1 - Math.min(Math.abs(translateX.value) / 400, 0.7),
+  }))
+
+  return (
+    <View style={styles.wrapper}>
+      <View style={styles.background}>
+        <Text style={styles.backgroundText}>✓ Løst</Text>
+        <Text style={styles.backgroundText}>✓ Løst</Text>
+      </View>
+      <GestureDetector gesture={pan}>
+        <Animated.View style={animatedStyle}>{children}</Animated.View>
+      </GestureDetector>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    marginHorizontal: 12,
+    marginVertical: 6,
+  },
+  background: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.found,
+    borderRadius: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  backgroundText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+})

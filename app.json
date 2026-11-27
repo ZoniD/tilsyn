@@ -7,9 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "dk.ek.hittegods"
     },
     "android": {
+      "package": "dk.ek.hittegods",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,6 +21,21 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Appen bruger dine billeder til at vise den ting, du har fundet eller tabt.",
+          "cameraPermission": "Appen bruger kameraet til at tage et billede af den ting, du har fundet eller tabt."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Appen bruger din position til at vise, hvor tingen blev fundet eller tabt."
+        }
+      ]
+    ]
   }
 }
