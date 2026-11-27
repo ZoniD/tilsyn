@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Hittegods",
-    "slug": "Hittegods",
+    "name": "Tilsyn",
+    "slug": "tilsyn",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "dk.ek.hittegods"
+      "bundleIdentifier": "dk.ek.tilsyn"
     },
     "android": {
-      "package": "dk.ek.hittegods",
+      "package": "dk.ek.tilsyn",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,14 +26,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Appen bruger dine billeder til at vise den ting, du har fundet eller tabt.",
-          "cameraPermission": "Appen bruger kameraet til at tage et billede af den ting, du har fundet eller tabt."
+          "photosPermission": "Appen bruger dine billeder til at vedhæfte billeder til observationer.",
+          "cameraPermission": "Appen bruger kameraet til at fotografere mangler på byggepladsen."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Appen bruger din position til at vise, hvor tingen blev fundet eller tabt."
+          "locationWhenInUsePermission": "Appen bruger din position til at placere observationer på kortet."
         }
       ]
     ]

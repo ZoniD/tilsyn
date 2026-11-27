@@ -1,47 +1,30 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
-import * as Location from 'expo-location'
-import MapView, { Marker } from 'react-native-maps'
 import { addDoc, collection } from 'firebase/firestore'
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { database, storage } from '../firebase'
 import { useAuth } from '../AuthContext'
-import { campusRegion, colors, typeColor } from '../theme'
+import { categoryColor, colors } from '../theme'
+import PositionPicker, { getMyPosition } from '../components/PositionPicker'
 
-export default function NewItemScreen({ navigation, route }) {
+export default function NewObservationScreen({ navigation, route }) {
+  const { caseId, caseRegion } = route.params
   const { user } = useAuth()
-  const [type, setType] = useState('fundet')
+  const [category, setCategory] = useState('mangel')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [imageUri, setImageUri] = useState(null)
-  const [coordinate, setCoordinate] = useState(route.params?.coordinate ?? null)
-  const [region, setRegion] = useState(
-    route.params?.coordinate
-      ? { ...route.params.coordinate, latitudeDelta: 0.005, longitudeDelta: 0.005 }
-      : campusRegion
-  )
+  const [coordinate, setCoordinate] = useState(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!route.params?.coordinate) {
-      getMyLocation()
-    }
+    getMyPosition().then((position) => {
+      if (position) {
+        setCoordinate(position)
+      }
+    })
   }, [])
-
-  async function getMyLocation() {
-    const { status } = await Location.requestForegroundPermissionsAsync()
-    if (status !== 'granted') {
-      return
-    }
-    const location = await Location.getCurrentPositionAsync({})
-    const position = {
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
-    }
-    setCoordinate(position)
-    setRegion({ ...position, latitudeDelta: 0.005, longitudeDelta: 0.005 })
-  }
 
   async function takePhoto() {
     const permission = await ImagePicker.requestCameraPermissionsAsync()
@@ -73,7 +56,7 @@ export default function NewItemScreen({ navigation, route }) {
   async function uploadImage() {
     const response = await fetch(imageUri)
     const blob = await response.blob()
-    const imagePath = `images/${user.uid}_${Date.now()}.jpg`
+    const imagePath = `observations/${caseId}/${Date.now()}.jpg`
     await uploadBytes(ref(storage, imagePath), blob)
     const imageUrl = await getDownloadURL(ref(storage, imagePath))
     return { imagePath, imageUrl }
@@ -81,43 +64,43 @@ export default function NewItemScreen({ navigation, route }) {
 
   async function save() {
     if (!title.trim() || !imageUri || !coordinate) {
-      Alert.alert('Mangler noget', 'Udfyld titel, vælg et billede og sæt en position på kortet.')
+      Alert.alert('Mangler noget', 'Udfyld titel, tag et billede og sæt en position.')
       return
     }
     setSaving(true)
     try {
       const { imagePath, imageUrl } = await uploadImage()
-      await addDoc(collection(database, 'items'), {
-        type: type,
+      await addDoc(collection(database, 'observations'), {
+        caseId: caseId,
+        category: category,
         title: title.trim(),
         description: description.trim(),
         imagePath: imagePath,
         imageUrl: imageUrl,
         latitude: coordinate.latitude,
         longitude: coordinate.longitude,
-        userId: user.uid,
-        userEmail: user.email,
+        createdBy: user.email,
         createdAt: Date.now(),
-        resolved: false,
+        fixed: false,
       })
       navigation.goBack()
     } catch (error) {
-      Alert.alert('Fejl', 'Meldingen kunne ikke gemmes: ' + error.message)
+      Alert.alert('Fejl', 'Observationen kunne ikke gemmes: ' + error.message)
     }
     setSaving(false)
   }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <View style={styles.typeRow}>
-        {['tabt', 'fundet'].map((t) => (
+      <View style={styles.row}>
+        {['mangel', 'bemaerkning'].map((c) => (
           <Pressable
-            key={t}
-            style={[styles.typeButton, type === t && { backgroundColor: typeColor(t), borderColor: typeColor(t) }]}
-            onPress={() => setType(t)}
+            key={c}
+            style={[styles.typeButton, category === c && { backgroundColor: categoryColor(c), borderColor: categoryColor(c) }]}
+            onPress={() => setCategory(c)}
           >
-            <Text style={[styles.typeText, type === t && { color: '#fff' }]}>
-              {t === 'tabt' ? 'Jeg har tabt' : 'Jeg har fundet'}
+            <Text style={[styles.typeText, category === c && { color: '#fff' }]}>
+              {c === 'mangel' ? 'Mangel' : 'Bemærkning'}
             </Text>
           </Pressable>
         ))}
@@ -125,13 +108,13 @@ export default function NewItemScreen({ navigation, route }) {
 
       <TextInput
         style={styles.input}
-        placeholder="Hvad er det? (fx Sort pung)"
+        placeholder="Titel (fx Revne i puds ved vindue)"
         value={title}
         onChangeText={setTitle}
       />
       <TextInput
         style={[styles.input, { height: 90 }]}
-        placeholder="Beskrivelse (farve, mærke, hvor præcist...)"
+        placeholder="Beskrivelse (placering, omfang, hvem skal udbedre)"
         value={description}
         onChangeText={setDescription}
         multiline
@@ -147,21 +130,15 @@ export default function NewItemScreen({ navigation, route }) {
         </Pressable>
       </View>
 
-      <Text style={styles.label}>Tryk på kortet for at sætte positionen</Text>
-      <MapView
-        style={styles.map}
-        region={region}
-        onRegionChangeComplete={setRegion}
-        onPress={(event) => setCoordinate(event.nativeEvent.coordinate)}
-      >
-        {coordinate && <Marker coordinate={coordinate} pinColor={typeColor(type)} />}
-      </MapView>
-      <Pressable style={styles.smallButton} onPress={getMyLocation}>
-        <Text style={styles.smallButtonText}>Brug min position</Text>
-      </Pressable>
+      <PositionPicker
+        coordinate={coordinate}
+        onChange={setCoordinate}
+        color={categoryColor(category)}
+        startRegion={caseRegion}
+      />
 
       <Pressable style={styles.saveButton} onPress={save} disabled={saving}>
-        {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Gem melding</Text>}
+        {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Gem observation</Text>}
       </Pressable>
     </ScrollView>
   )
@@ -172,7 +149,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  typeRow: {
+  row: {
     flexDirection: 'row',
     gap: 10,
   },
@@ -203,10 +180,6 @@ const styles = StyleSheet.create({
     height: 220,
     borderRadius: 12,
   },
-  row: {
-    flexDirection: 'row',
-    gap: 10,
-  },
   smallButton: {
     flex: 1,
     padding: 12,
@@ -219,14 +192,6 @@ const styles = StyleSheet.create({
   smallButtonText: {
     color: colors.primary,
     fontWeight: '600',
-  },
-  label: {
-    color: colors.muted,
-  },
-  map: {
-    width: '100%',
-    height: 220,
-    borderRadius: 12,
   },
   saveButton: {
     backgroundColor: colors.primary,

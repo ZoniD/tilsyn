@@ -1,25 +1,31 @@
 export const colors = {
-  primary: '#1f3a5f',
-  background: '#f4f6f9',
+  primary: '#22313f',
+  accent: '#e8a33d',
+  background: '#f3f4f6',
   card: '#ffffff',
   text: '#1c1c1e',
   muted: '#6b7280',
-  lost: '#d9534f',
-  found: '#2e8b57',
+  defect: '#d9534f',
+  note: '#3b82c4',
+  fixed: '#2e8b57',
   border: '#dde1e7',
 }
 
-export const campusRegion = {
-  latitude: 55.6913,
-  longitude: 12.5543,
-  latitudeDelta: 0.01,
-  longitudeDelta: 0.01,
+export const defaultRegion = {
+  latitude: 55.6761,
+  longitude: 12.5683,
+  latitudeDelta: 0.08,
+  longitudeDelta: 0.08,
 }
 
-export function typeColor(type) {
-  return type === 'tabt' ? colors.lost : colors.found
+export function categoryColor(category) {
+  return category === 'mangel' ? colors.defect : colors.note
 }
 
-export function typeLabel(type) {
-  return type === 'tabt' ? 'Tabt' : 'Fundet'
+export function categoryLabel(category) {
+  return category === 'mangel' ? 'Mangel' : 'Bemærkning'
+}
+
+export function formatDate(time) {
+  return new Date(time).toLocaleDateString('da-DK')
 }

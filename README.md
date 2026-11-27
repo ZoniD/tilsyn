@@ -1,15 +1,18 @@
-# Hittegods på campus
+# Tilsyn – mangelregistrering på byggepladsen
 
-En app, hvor studerende kan melde ting, de har tabt eller fundet på campus, med billede og position på et kort.
+En mobilapp til byggetilsyn. Rådgiveren opretter byggesager, går rundt på pladsen og registrerer mangler og bemærkninger med foto og GPS-position. Når en mangel er udbedret, swiper man den væk.
+
+Alle sager, adresser og bygherrer i appen er **fiktive testdata**.
 
 ## Funktioner
 - Opret bruger, log ind og log ud (Firebase Authentication). Du forbliver logget ind, når appen genstartes.
-- Liste over alle åbne meldinger med filter: Alle / Tabt / Fundet (Firestore + `onSnapshot`)
-- Ny melding: titel, beskrivelse, billede fra kamera eller album, position fra GPS eller tryk på kortet
-- Billeder bliver gemt i Firebase Storage, og deres URL bliver gemt i Firestore
-- Detaljeside: ejeren kan redigere, markere som løst og slette. Andre kan kontakte ejeren på e-mail
-- Kort over campus med farvede markører. Hold fingeren nede på kortet for at lave en ny melding præcis dér
-- Swipe dine egne meldinger til siden for at markere dem som løst (Gesture Handler + Reanimated)
+- Sagsliste med søgning, filter for aktive og afsluttede sager og antal åbne mangler pr. sag
+- Opret sag: navn, adresse og bygherre. Positionen findes ud fra adressen, din GPS eller et tryk på kortet
+- Sag: kort med sagen og dens observationer, statistik og en liste over åbne og udbedrede observationer
+- Ny observation: mangel eller bemærkning, titel, beskrivelse, foto fra kamera eller album, og position
+- Observation: rediger, markér som udbedret eller genåbn, og slet
+- Kort over alle aktive sager. Hold fingeren nede på kortet for at oprette en sag præcis dér
+- Swipe en observation til siden for at markere den som udbedret (Gesture Handler + Reanimated)
 
 ## Filer
 | Fil | Indhold |
@@ -17,24 +20,38 @@ En app, hvor studerende kan melde ting, de har tabt eller fundet på campus, med
 | `App.js` | Navigation (stack), skifter mellem Login og resten af appen |
 | `AuthContext.js` | Context, der deler den indloggede bruger med alle skærme |
 | `firebase.js` | Firebase-opsætning: database, storage og auth |
-| `theme.js` | Farver, campus-position og hjælpefunktioner |
+| `theme.js` | Farver, startposition og hjælpefunktioner |
 | `screens/LoginScreen.js` | Login / opret bruger |
-| `screens/ListScreen.js` | Liste, filter, swipe og log ud |
-| `screens/NewItemScreen.js` | Opret melding: kamera, album, lokation, upload |
-| `screens/DetailScreen.js` | Vis, rediger, markér løst og slet |
-| `screens/MapScreen.js` | Kort med markører, langt tryk opretter en melding |
-| `components/ItemCard.js` | Et kort i listen |
+| `screens/CaseListScreen.js` | Sagsliste, søgning, filter og log ud |
+| `screens/NewCaseScreen.js` | Opret sag, find adresse på kortet |
+| `screens/CaseScreen.js` | Sagens kort, statistik og observationer med swipe |
+| `screens/NewObservationScreen.js` | Ny observation: kamera, album, lokation og upload |
+| `screens/ObservationScreen.js` | Vis, rediger, udbedret/genåbn og slet |
+| `screens/MapScreen.js` | Kort over aktive sager, langt tryk opretter en sag |
+| `components/PositionPicker.js` | Kort, hvor man vælger en position, og "Brug min position" |
+| `components/CaseCard.js` | En sag i listen |
+| `components/ObservationCard.js` | En observation i listen |
 | `components/SwipeRow.js` | Swipe-gesture med animation |
 
-## Firestore-dokument (`items`)
+## Data i Firestore
+`cases`
 ```
-type: "tabt" | "fundet"
+name, address, client
+status: "aktiv" | "afsluttet"
+latitude, longitude
+createdBy, createdAt
+```
+`observations` (hører til en sag via `caseId`)
+```
+caseId
+category: "mangel" | "bemaerkning"
 title, description
 imagePath, imageUrl
 latitude, longitude
-userId, userEmail
-createdAt (ms), resolved (bool)
+createdBy, createdAt
+fixed (bool), fixedAt
 ```
+Billederne ligger i Storage under `observations/<caseId>/<tid>.jpg`.
 
 ## Opsætning af Firebase
 1. Opret et projekt på https://console.firebase.google.com, og tilføj en **Web-app**. Kopiér config-objektet ind i `firebase.js`.
@@ -42,15 +59,13 @@ createdAt (ms), resolved (bool)
 3. **Firestore Database** → Create database. Indsæt reglerne nedenfor under *Rules*.
 4. **Storage** → Get started. Indsæt reglerne nedenfor under *Rules*.
 
-Firestore-regler:
+Firestore-regler (alle indloggede medarbejdere deler sagerne):
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /items/{itemId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
@@ -61,7 +76,7 @@ Storage-regler:
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    match /images/{fileName} {
+    match /observations/{caseId}/{fileName} {
       allow read, write: if request.auth != null;
     }
   }

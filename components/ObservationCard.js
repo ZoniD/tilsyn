@@ -1,19 +1,18 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, typeColor, typeLabel } from '../theme'
+import { categoryColor, categoryLabel, colors, formatDate } from '../theme'
 
-export default function ItemCard({ item, isMine, onPress }) {
+export default function ObservationCard({ item, onPress }) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
       <Image style={styles.image} source={{ uri: item.imageUrl }} />
       <View style={styles.info}>
-        <View style={[styles.badge, { backgroundColor: typeColor(item.type) }]}>
-          <Text style={styles.badgeText}>{typeLabel(item.type)}</Text>
+        <View style={[styles.badge, { backgroundColor: item.fixed ? colors.fixed : categoryColor(item.category) }]}>
+          <Text style={styles.badgeText}>
+            {item.fixed ? 'Udbedret' : categoryLabel(item.category)}
+          </Text>
         </View>
         <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-        <Text style={styles.date}>
-          {new Date(item.createdAt).toLocaleDateString('da-DK')}
-          {isMine ? '  ·  Din melding' : ''}
-        </Text>
+        <Text style={styles.meta}>{formatDate(item.createdAt)} · {item.createdBy}</Text>
       </View>
     </Pressable>
   )
@@ -50,12 +49,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   title: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
     color: colors.text,
   },
-  date: {
-    fontSize: 13,
+  meta: {
+    fontSize: 12,
     color: colors.muted,
   },
 })

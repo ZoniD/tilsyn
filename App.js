@@ -6,9 +6,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { AuthProvider, useAuth } from './AuthContext'
 import { colors } from './theme'
 import LoginScreen from './screens/LoginScreen'
-import ListScreen from './screens/ListScreen'
-import NewItemScreen from './screens/NewItemScreen'
-import DetailScreen from './screens/DetailScreen'
+import CaseListScreen from './screens/CaseListScreen'
+import NewCaseScreen from './screens/NewCaseScreen'
+import CaseScreen from './screens/CaseScreen'
+import NewObservationScreen from './screens/NewObservationScreen'
+import ObservationScreen from './screens/ObservationScreen'
 import MapScreen from './screens/MapScreen'
 
 const Stack = createNativeStackNavigator()
@@ -33,10 +35,12 @@ function Navigation() {
     >
       {user ? (
         <>
-          <Stack.Screen name="Liste" component={ListScreen} options={{ title: 'Hittegods' }} />
-          <Stack.Screen name="NyMelding" component={NewItemScreen} options={{ title: 'Ny melding' }} />
-          <Stack.Screen name="Detalje" component={DetailScreen} options={{ title: 'Detaljer' }} />
-          <Stack.Screen name="Kort" component={MapScreen} options={{ title: 'Kort over campus' }} />
+          <Stack.Screen name="Sager" component={CaseListScreen} options={{ title: 'Tilsyn' }} />
+          <Stack.Screen name="NySag" component={NewCaseScreen} options={{ title: 'Ny sag' }} />
+          <Stack.Screen name="Sag" component={CaseScreen} options={{ title: 'Sag' }} />
+          <Stack.Screen name="NyObservation" component={NewObservationScreen} options={{ title: 'Ny observation' }} />
+          <Stack.Screen name="Observation" component={ObservationScreen} options={{ title: 'Observation' }} />
+          <Stack.Screen name="Kort" component={MapScreen} options={{ title: 'Kort over sager' }} />
         </>
       ) : (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />

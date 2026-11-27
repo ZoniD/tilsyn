@@ -33,8 +33,8 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.title}>Hittegods</Text>
-      <Text style={styles.subtitle}>Find det, du har tabt på campus</Text>
+      <Text style={styles.title}>Tilsyn</Text>
+      <Text style={styles.subtitle}>Mangelregistrering på byggepladsen</Text>
 
       <View style={styles.form}>
         <TextInput

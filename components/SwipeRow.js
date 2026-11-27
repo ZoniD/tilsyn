@@ -38,8 +38,8 @@ export default function SwipeRow({ children, enabled, onSwipe }) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.background}>
-        <Text style={styles.backgroundText}>✓ Løst</Text>
-        <Text style={styles.backgroundText}>✓ Løst</Text>
+        <Text style={styles.backgroundText}>✓ Udbedret</Text>
+        <Text style={styles.backgroundText}>✓ Udbedret</Text>
       </View>
       <GestureDetector gesture={pan}>
         <Animated.View style={animatedStyle}>{children}</Animated.View>
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   },
   background: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.found,
+    backgroundColor: colors.fixed,
     borderRadius: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',

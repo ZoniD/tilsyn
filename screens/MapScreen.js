@@ -3,46 +3,45 @@ import { StyleSheet, Text, View } from 'react-native'
 import MapView, { Marker } from 'react-native-maps'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { database } from '../firebase'
-import { campusRegion, colors, typeColor, typeLabel } from '../theme'
+import { colors, defaultRegion } from '../theme'
 
 export default function MapScreen({ navigation }) {
-  const [items, setItems] = useState([])
+  const [cases, setCases] = useState([])
 
   useEffect(() => {
-    const itemsQuery = query(collection(database, 'items'), where('resolved', '==', false))
-    const unsubscribe = onSnapshot(itemsQuery, (snapshot) => {
-      setItems(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
+    const casesQuery = query(collection(database, 'cases'), where('status', '==', 'aktiv'))
+    const unsubscribe = onSnapshot(casesQuery, (snapshot) => {
+      setCases(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
     })
     return unsubscribe
   }, [])
 
-  function addItemHere(event) {
-    navigation.navigate('NyMelding', { coordinate: event.nativeEvent.coordinate })
+  function addCaseHere(event) {
+    navigation.navigate('NySag', { coordinate: event.nativeEvent.coordinate })
   }
 
   return (
     <View style={styles.container}>
       <MapView
         style={styles.map}
-        initialRegion={campusRegion}
+        initialRegion={defaultRegion}
         showsUserLocation
-        onLongPress={addItemHere}
+        onLongPress={addCaseHere}
       >
-        {items.map((item) => (
+        {cases.map((item) => (
           <Marker
             key={item.id}
             coordinate={{ latitude: item.latitude, longitude: item.longitude }}
-            pinColor={typeColor(item.type)}
-            title={`${typeLabel(item.type)}: ${item.title}`}
-            description="Tryk for at se detaljer"
-            onCalloutPress={() => navigation.navigate('Detalje', { item: item })}
+            pinColor={colors.accent}
+            title={item.name}
+            description={item.address}
+            onCalloutPress={() => navigation.navigate('Sag', { caseId: item.id })}
           />
         ))}
       </MapView>
       <View style={styles.info}>
         <Text style={styles.infoText}>
-          <Text style={{ color: colors.lost }}>● Tabt</Text>   <Text style={{ color: colors.found }}>● Fundet</Text>
-          {'\n'}Hold fingeren på kortet for at lave en ny melding
+          Tryk på en sag for at åbne den.{'\n'}Hold fingeren på kortet for at oprette en ny sag.
         </Text>
       </View>
     </View>
