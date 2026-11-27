@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import MapView, { Marker } from 'react-native-maps'
+import MapView, { Marker } from '../components/Maps'
 import { deleteDoc, doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { database } from '../firebase'
 import { supabase } from '../supabase'

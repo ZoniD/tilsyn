@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Location from 'expo-location'
-import MapView, { Marker } from 'react-native-maps'
+import MapView, { Marker } from './Maps'
 import { colors, defaultRegion } from '../theme'
 
 export async function getMyPosition() {

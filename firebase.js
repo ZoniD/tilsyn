@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore } from 'firebase/firestore'
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth'
+import { Platform } from 'react-native'
+import { getAuth, initializeAuth, getReactNativePersistence } from 'firebase/auth'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const firebaseConfig = {
@@ -14,8 +15,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig)
 const database = getFirestore(app)
-const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(AsyncStorage),
-})
+const auth = Platform.OS === 'web'
+  ? getAuth(app)
+  : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) })
 
 export { app, database, auth }

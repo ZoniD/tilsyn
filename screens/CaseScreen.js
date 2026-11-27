@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import MapView, { Marker } from 'react-native-maps'
+import MapView, { Marker } from '../components/Maps'
 import { collection, doc, onSnapshot, query, updateDoc, where } from 'firebase/firestore'
 import { database } from '../firebase'
 import { categoryColor, colors } from '../theme'
