@@ -54,7 +54,11 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   background: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
     backgroundColor: colors.fixed,
     borderRadius: 14,
     flexDirection: 'row',

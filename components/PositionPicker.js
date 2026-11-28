@@ -3,16 +3,22 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Location from 'expo-location'
 import MapView, { Marker } from './Maps'
 import { colors, defaultRegion } from '../theme'
+import { showMessage } from '../message'
 
 export async function getMyPosition() {
   const { status } = await Location.requestForegroundPermissionsAsync()
   if (status !== 'granted') {
     return null
   }
-  const location = await Location.getCurrentPositionAsync({})
-  return {
-    latitude: location.coords.latitude,
-    longitude: location.coords.longitude,
+  try {
+    const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+    return { latitude: location.coords.latitude, longitude: location.coords.longitude }
+  } catch (error) {
+    const lastKnown = await Location.getLastKnownPositionAsync()
+    if (lastKnown) {
+      return { latitude: lastKnown.coords.latitude, longitude: lastKnown.coords.longitude }
+    }
+    return null
   }
 }
 
@@ -29,6 +35,8 @@ export default function PositionPicker({ coordinate, onChange, color, startRegio
     const position = await getMyPosition()
     if (position) {
       onChange(position)
+    } else {
+      showMessage('Ingen position', 'Din position kunne ikke findes. Tryk på kortet i stedet.')
     }
   }
 
