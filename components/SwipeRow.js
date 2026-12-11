@@ -6,7 +6,7 @@ import { colors } from '../theme'
 
 const SWIPE_LIMIT = 120
 
-export default function SwipeRow({ children, enabled, onSwipe }) {
+export default function SwipeRow({ children, enabled, label, onSwipe }) {
   const translateX = useSharedValue(0)
 
   const pan = usePanGesture({
@@ -38,8 +38,8 @@ export default function SwipeRow({ children, enabled, onSwipe }) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.background}>
-        <Text style={styles.backgroundText}>✓ Udbedret</Text>
-        <Text style={styles.backgroundText}>✓ Udbedret</Text>
+        <Text style={styles.backgroundText}>✓ {label}</Text>
+        <Text style={styles.backgroundText}>✓ {label}</Text>
       </View>
       <GestureDetector gesture={pan}>
         <Animated.View style={animatedStyle}>{children}</Animated.View>
@@ -50,7 +50,7 @@ export default function SwipeRow({ children, enabled, onSwipe }) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginHorizontal: 12,
+    marginHorizontal: 16,
     marginVertical: 6,
   },
   background: {
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: colors.fixed,
-    borderRadius: 14,
+    borderRadius: 18,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

@@ -1,14 +1,23 @@
 export const colors = {
-  primary: '#22313f',
-  accent: '#e8a33d',
-  background: '#f3f4f6',
-  card: '#ffffff',
-  text: '#1c1c1e',
-  muted: '#6b7280',
-  defect: '#d9534f',
-  note: '#3b82c4',
-  fixed: '#2e8b57',
-  border: '#dde1e7',
+  primary: '#4F46E5',
+  primaryDark: '#3730A3',
+  primaryLight: '#EEF2FF',
+  accent: '#F97316',
+  background: '#F5F7FB',
+  card: '#FFFFFF',
+  text: '#111827',
+  muted: '#6B7280',
+  defect: '#EF4444',
+  defectLight: '#FEF2F2',
+  note: '#0EA5E9',
+  noteLight: '#F0F9FF',
+  fixed: '#10B981',
+  fixedLight: '#ECFDF5',
+  border: '#E5E7EB',
+}
+
+export const shadow = {
+  boxShadow: '0px 4px 14px rgba(30, 27, 75, 0.08)',
 }
 
 export const defaultRegion = {
@@ -24,6 +33,10 @@ export function categoryColor(category) {
 
 export function categoryLabel(category) {
   return category === 'mangel' ? 'Mangel' : 'Bemærkning'
+}
+
+export function fixedLabel(category) {
+  return category === 'mangel' ? 'Udbedret' : 'Afklaret'
 }
 
 export function formatDate(time) {

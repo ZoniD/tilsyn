@@ -12,6 +12,7 @@ import CaseScreen from './screens/CaseScreen'
 import NewObservationScreen from './screens/NewObservationScreen'
 import ObservationScreen from './screens/ObservationScreen'
 import MapScreen from './screens/MapScreen'
+import MembersScreen from './screens/MembersScreen'
 
 const Stack = createNativeStackNavigator()
 
@@ -31,6 +32,9 @@ function Navigation() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: 'bold' },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       {user ? (
@@ -41,6 +45,7 @@ function Navigation() {
           <Stack.Screen name="NyObservation" component={NewObservationScreen} options={{ title: 'Ny observation' }} />
           <Stack.Screen name="Observation" component={ObservationScreen} options={{ title: 'Observation' }} />
           <Stack.Screen name="Kort" component={MapScreen} options={{ title: 'Kort over sager' }} />
+          <Stack.Screen name="Deltagere" component={MembersScreen} options={{ title: 'Deltagere' }} />
         </>
       ) : (
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />

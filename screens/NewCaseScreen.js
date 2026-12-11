@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Location from 'expo-location'
 import { addDoc, collection } from 'firebase/firestore'
 import { database } from '../firebase'
 import { showMessage } from '../message'
 import { useAuth } from '../AuthContext'
-import { colors } from '../theme'
+import { colors, shadow } from '../theme'
+import Avatar from '../components/Avatar'
 import PositionPicker from '../components/PositionPicker'
+import InviteField from '../components/InviteField'
 
 export default function NewCaseScreen({ navigation, route }) {
   const { user } = useAuth()
@@ -15,6 +18,7 @@ export default function NewCaseScreen({ navigation, route }) {
   const [client, setClient] = useState('')
   const [coordinate, setCoordinate] = useState(route.params?.coordinate ?? null)
   const [saving, setSaving] = useState(false)
+  const [invited, setInvited] = useState([])
 
   async function findAddress() {
     if (!address.trim()) {
@@ -44,6 +48,7 @@ export default function NewCaseScreen({ navigation, route }) {
         latitude: coordinate.latitude,
         longitude: coordinate.longitude,
         createdBy: user.email,
+        members: [user.email, ...invited],
         createdAt: Date.now(),
       })
       navigation.goBack()
@@ -54,30 +59,57 @@ export default function NewCaseScreen({ navigation, route }) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <TextInput
-        style={styles.input}
-        placeholder="Sagsnavn (fx Renovering af tag)"
-        value={name}
-        onChangeText={setName}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Adresse"
-        value={address}
-        onChangeText={setAddress}
-      />
-      <Pressable style={styles.smallButton} onPress={findAddress}>
-        <Text style={styles.smallButtonText}>Find adressen på kortet</Text>
-      </Pressable>
-      <TextInput
-        style={styles.input}
-        placeholder="Bygherre (fx Andelsboligforeningen Solgården)"
-        value={client}
-        onChangeText={setClient}
-      />
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 16 }}>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>1. Om sagen</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Sagsnavn (fx Renovering af tag)"
+          placeholderTextColor={colors.muted}
+          value={name}
+          onChangeText={setName}
+        />
+        <View style={styles.addressRow}>
+          <TextInput
+            style={[styles.input, { flex: 1 }]}
+            placeholder="Adresse"
+            placeholderTextColor={colors.muted}
+            value={address}
+            onChangeText={setAddress}
+            onSubmitEditing={findAddress}
+          />
+          <Pressable style={styles.findButton} onPress={findAddress}>
+            <Ionicons name="search" size={20} color="#fff" />
+          </Pressable>
+        </View>
+        <TextInput
+          style={styles.input}
+          placeholder="Bygherre (fx Andelsboligforeningen Solgården)"
+          placeholderTextColor={colors.muted}
+          value={client}
+          onChangeText={setClient}
+        />
+      </View>
 
-      <PositionPicker coordinate={coordinate} onChange={setCoordinate} color={colors.accent} />
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>2. Placering</Text>
+        <PositionPicker coordinate={coordinate} onChange={setCoordinate} color={colors.accent} />
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>3. Inviter deltagere</Text>
+        <Text style={styles.hint}>Du bliver selv admin på sagen.</Text>
+        <InviteField members={[user.email, ...invited]} onInvite={(email) => setInvited([...invited, email])} />
+        {invited.map((email) => (
+          <View key={email} style={styles.invitedRow}>
+            <Avatar email={email} size={32} color={colors.primaryLight} textColor={colors.primary} />
+            <Text style={styles.invitedEmail} numberOfLines={1}>{email}</Text>
+            <Pressable onPress={() => setInvited(invited.filter((e) => e !== email))}>
+              <Ionicons name="close-circle" size={22} color={colors.muted} />
+            </Pressable>
+          </View>
+        ))}
+      </View>
 
       <Pressable style={styles.saveButton} onPress={save} disabled={saving}>
         {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Opret sag</Text>}
@@ -91,32 +123,58 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  section: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
+    ...shadow,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: colors.text,
+  },
+  hint: {
+    color: colors.muted,
+    fontSize: 13,
+    marginTop: -6,
+  },
   input: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 12,
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    padding: 13,
     fontSize: 16,
+    color: colors.text,
   },
-  smallButton: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.primary,
+  addressRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  findButton: {
+    width: 50,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
     alignItems: 'center',
-    backgroundColor: colors.card,
+    justifyContent: 'center',
   },
-  smallButtonText: {
-    color: colors.primary,
-    fontWeight: '600',
+  invitedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  invitedEmail: {
+    flex: 1,
+    fontSize: 15,
+    color: colors.text,
   },
   saveButton: {
-    backgroundColor: colors.primary,
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: colors.accent,
+    padding: 17,
+    borderRadius: 16,
     alignItems: 'center',
     marginBottom: 30,
+    ...shadow,
   },
   saveText: {
     color: '#fff',

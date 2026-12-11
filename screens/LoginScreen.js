@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../firebase'
 import { colors } from '../theme'
@@ -43,26 +44,42 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <View style={styles.logo}>
+        <Ionicons name="construct" size={40} color="#fff" />
+      </View>
       <Text style={styles.title}>Tilsyn</Text>
       <Text style={styles.subtitle}>Mangelregistrering på byggepladsen</Text>
 
       <View style={styles.form}>
-        <TextInput
-          style={styles.input}
-          placeholder="E-mail"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Adgangskode (mindst 6 tegn)"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
-        {error !== '' && <Text style={styles.error}>{error}</Text>}
+        <View style={styles.inputRow}>
+          <Ionicons name="mail-outline" size={20} color={colors.muted} />
+          <TextInput
+            style={styles.input}
+            placeholder="E-mail"
+            placeholderTextColor={colors.muted}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+        </View>
+        <View style={styles.inputRow}>
+          <Ionicons name="lock-closed-outline" size={20} color={colors.muted} />
+          <TextInput
+            style={styles.input}
+            placeholder="Adgangskode (mindst 6 tegn)"
+            placeholderTextColor={colors.muted}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+        </View>
+        {error !== '' && (
+          <View style={styles.errorBox}>
+            <Ionicons name="alert-circle" size={18} color={colors.defect} />
+            <Text style={styles.error}>{error}</Text>
+          </View>
+        )}
         <Pressable style={styles.button} onPress={login}>
           <Text style={styles.buttonText}>Log ind</Text>
         </Pressable>
@@ -81,6 +98,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
+  logo: {
+    alignSelf: 'center',
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
   title: {
     fontSize: 40,
     fontWeight: 'bold',
@@ -89,42 +116,56 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    color: '#cfd8e3',
+    color: '#C7D2FE',
     textAlign: 'center',
     marginBottom: 32,
   },
   form: {
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 20,
     gap: 12,
   },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.background,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+  },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 12,
+    flex: 1,
+    paddingVertical: 14,
     fontSize: 16,
+    color: colors.text,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.defectLight,
+    borderRadius: 12,
+    padding: 10,
   },
   error: {
+    flex: 1,
     color: colors.defect,
     fontWeight: '600',
   },
   button: {
     backgroundColor: colors.primary,
-    padding: 14,
-    borderRadius: 10,
+    padding: 15,
+    borderRadius: 14,
     alignItems: 'center',
   },
   buttonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   secondary: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
   },
   secondaryText: {
     color: colors.primary,

@@ -1,34 +1,32 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { signOut } from 'firebase/auth'
 import { auth, database } from '../firebase'
-import { colors } from '../theme'
+import { useAuth } from '../AuthContext'
+import { confirmAction } from '../message'
+import { colors, shadow } from '../theme'
+import Avatar from '../components/Avatar'
 import CaseCard from '../components/CaseCard'
+import SegmentedControl from '../components/SegmentedControl'
 
 export default function CaseListScreen({ navigation }) {
+  const { user } = useAuth()
   const [cases, setCases] = useState([])
   const [openObservations, setOpenObservations] = useState([])
   const [search, setSearch] = useState('')
-  const [showClosed, setShowClosed] = useState(false)
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <Pressable onPress={() => signOut(auth)}>
-          <Text style={styles.logout}>Log ud</Text>
-        </Pressable>
-      ),
-    })
-  }, [navigation])
+  const [status, setStatus] = useState('aktiv')
 
   useEffect(() => {
-    const casesQuery = query(collection(database, 'cases'), orderBy('createdAt', 'desc'))
+    const casesQuery = query(collection(database, 'cases'), where('members', 'array-contains', user.email))
     const unsubscribe = onSnapshot(casesQuery, (snapshot) => {
-      setCases(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
+      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+      list.sort((a, b) => b.createdAt - a.createdAt)
+      setCases(list)
     })
     return unsubscribe
-  }, [])
+  }, [user])
 
   useEffect(() => {
     const openQuery = query(collection(database, 'observations'), where('fixed', '==', false))
@@ -42,41 +40,68 @@ export default function CaseListScreen({ navigation }) {
     return openObservations.filter((o) => o.caseId === caseId && o.category === 'mangel').length
   }
 
+  function logout() {
+    confirmAction('Log ud', 'Vil du logge ud af Tilsyn?', () => signOut(auth))
+  }
+
+  const activeCount = cases.filter((c) => c.status === 'aktiv').length
+  const closedCount = cases.length - activeCount
+
   const visibleCases = cases.filter((c) => {
-    const statusMatch = showClosed ? c.status === 'afsluttet' : c.status === 'aktiv'
     const text = (c.name + ' ' + c.address + ' ' + c.client).toLowerCase()
-    return statusMatch && text.includes(search.toLowerCase())
+    return c.status === status && text.includes(search.toLowerCase())
   })
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.search}
-        placeholder="Søg på sag, adresse eller bygherre"
-        value={search}
-        onChangeText={setSearch}
-      />
+      <View style={styles.hero}>
+        <View style={styles.profile}>
+          <Avatar email={user.email} size={44} color="rgba(255, 255, 255, 0.2)" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.profileLabel}>Logget ind som</Text>
+            <Text style={styles.profileEmail} numberOfLines={1}>{user.email}</Text>
+          </View>
+          <Pressable style={styles.logoutButton} onPress={logout}>
+            <Ionicons name="log-out-outline" size={22} color="#fff" />
+          </Pressable>
+        </View>
 
-      <View style={styles.filterRow}>
-        <Pressable
-          style={[styles.filterButton, !showClosed && styles.filterActive]}
-          onPress={() => setShowClosed(false)}
-        >
-          <Text style={[styles.filterText, !showClosed && styles.filterTextActive]}>Aktive</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.filterButton, showClosed && styles.filterActive]}
-          onPress={() => setShowClosed(true)}
-        >
-          <Text style={[styles.filterText, showClosed && styles.filterTextActive]}>Afsluttede</Text>
-        </Pressable>
+        <View style={styles.search}>
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Søg på sag, adresse eller bygherre"
+            placeholderTextColor={colors.muted}
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
+      </View>
+
+      <View style={styles.filter}>
+        <SegmentedControl
+          options={[
+            { value: 'aktiv', label: `Aktive (${activeCount})` },
+            { value: 'afsluttet', label: `Afsluttede (${closedCount})` },
+          ]}
+          selected={status}
+          onChange={setStatus}
+        />
       </View>
 
       <FlatList
         data={visibleCases}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: 100 }}
-        ListEmptyComponent={<Text style={styles.empty}>Ingen sager</Text>}
+        contentContainerStyle={{ paddingBottom: 110 }}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="business-outline" size={48} color={colors.border} />
+            <Text style={styles.emptyTitle}>Ingen sager her</Text>
+            <Text style={styles.emptyText}>
+              {status === 'aktiv' ? 'Tryk på "Ny sag" for at komme i gang.' : 'Afsluttede sager vises her.'}
+            </Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <CaseCard
             item={item}
@@ -88,10 +113,12 @@ export default function CaseListScreen({ navigation }) {
 
       <View style={styles.bottomBar}>
         <Pressable style={[styles.bottomButton, styles.mapButton]} onPress={() => navigation.navigate('Kort')}>
+          <Ionicons name="map-outline" size={20} color={colors.primary} />
           <Text style={styles.mapButtonText}>Kort</Text>
         </Pressable>
-        <Pressable style={styles.bottomButton} onPress={() => navigation.navigate('NySag')}>
-          <Text style={styles.bottomButtonText}>+ Ny sag</Text>
+        <Pressable style={[styles.bottomButton, styles.addButton]} onPress={() => navigation.navigate('NySag')}>
+          <Ionicons name="add" size={22} color="#fff" />
+          <Text style={styles.addButtonText}>Ny sag</Text>
         </Pressable>
       </View>
     </View>
@@ -103,48 +130,66 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  logout: {
+  hero: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    gap: 16,
+  },
+  profile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  profileLabel: {
+    color: '#C7D2FE',
+    fontSize: 13,
+  },
+  profileEmail: {
     color: '#fff',
     fontSize: 16,
+    fontWeight: 'bold',
+  },
+  logoutButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   search: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 12,
-    margin: 12,
-    marginBottom: 0,
-    fontSize: 16,
-  },
-  filterRow: {
     flexDirection: 'row',
-    gap: 8,
-    padding: 12,
-  },
-  filterButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    alignItems: 'center',
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    gap: 8,
   },
-  filterActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  filterText: {
+  searchInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 16,
     color: colors.text,
   },
-  filterTextActive: {
-    color: '#fff',
-    fontWeight: '600',
+  filter: {
+    padding: 16,
+    paddingBottom: 6,
   },
   empty: {
-    textAlign: 'center',
+    alignItems: 'center',
+    marginTop: 50,
+    gap: 6,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: colors.text,
+  },
+  emptyText: {
     color: colors.muted,
-    marginTop: 40,
   },
   bottomBar: {
     position: 'absolute',
@@ -155,25 +200,29 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   bottomButton: {
-    flex: 2,
-    backgroundColor: colors.primary,
-    padding: 16,
-    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  bottomButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    justifyContent: 'center',
+    gap: 6,
+    padding: 16,
+    borderRadius: 16,
+    ...shadow,
   },
   mapButton: {
     flex: 1,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.primary,
   },
   mapButtonText: {
     color: colors.primary,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  addButton: {
+    flex: 2,
+    backgroundColor: colors.accent,
+  },
+  addButtonText: {
+    color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
   },

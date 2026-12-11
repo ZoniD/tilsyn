@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { File } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { addDoc, collection } from 'firebase/firestore'
 import { database } from '../firebase'
 import { showMessage } from '../message'
 import { supabase } from '../supabase'
 import { useAuth } from '../AuthContext'
-import { categoryColor, colors } from '../theme'
+import { categoryColor, categoryLabel, colors, shadow } from '../theme'
 import PositionPicker, { getMyPosition } from '../components/PositionPicker'
+import ImageViewer from '../components/ImageViewer'
 
 export default function NewObservationScreen({ navigation, route }) {
   const { caseId, caseRegion } = route.params
@@ -18,6 +21,7 @@ export default function NewObservationScreen({ navigation, route }) {
   const [imageUri, setImageUri] = useState(null)
   const [coordinate, setCoordinate] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [showImage, setShowImage] = useState(false)
 
   useEffect(() => {
     getMyPosition().then((position) => {
@@ -54,9 +58,19 @@ export default function NewObservationScreen({ navigation, route }) {
     }
   }
 
+  async function readImage() {
+    if (Platform.OS === 'web') {
+      const response = await fetch(imageUri)
+      if (!response.ok) {
+        throw new Error('Billedet kunne ikke læses')
+      }
+      return response.arrayBuffer()
+    }
+    return new File(imageUri).arrayBuffer()
+  }
+
   async function uploadImage() {
-    const response = await fetch(imageUri)
-    const arrayBuffer = await response.arrayBuffer()
+    const arrayBuffer = await readImage()
     const imagePath = `${caseId}/${Date.now()}.jpg`
     const { error } = await supabase.storage
       .from('observations')
@@ -97,51 +111,79 @@ export default function NewObservationScreen({ navigation, route }) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <View style={styles.row}>
-        {['mangel', 'bemaerkning'].map((c) => (
-          <Pressable
-            key={c}
-            style={[styles.typeButton, category === c && { backgroundColor: categoryColor(c), borderColor: categoryColor(c) }]}
-            onPress={() => setCategory(c)}
-          >
-            <Text style={[styles.typeText, category === c && { color: '#fff' }]}>
-              {c === 'mangel' ? 'Mangel' : 'Bemærkning'}
-            </Text>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, gap: 16 }}>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>1. Hvad har du fundet?</Text>
+        <View style={styles.row}>
+          {['mangel', 'bemaerkning'].map((c) => (
+            <Pressable
+              key={c}
+              style={[styles.typeButton, category === c && { backgroundColor: categoryColor(c), borderColor: categoryColor(c) }]}
+              onPress={() => setCategory(c)}
+            >
+              <Ionicons
+                name={c === 'mangel' ? 'alert-circle' : 'chatbubble-ellipses-outline'}
+                size={20}
+                color={category === c ? '#fff' : categoryColor(c)}
+              />
+              <Text style={[styles.typeText, category === c && { color: '#fff' }]}>{categoryLabel(c)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <TextInput
+          style={styles.input}
+          placeholder="Titel (fx Revne i puds ved vindue)"
+          placeholderTextColor={colors.muted}
+          value={title}
+          onChangeText={setTitle}
+        />
+        <TextInput
+          style={[styles.input, { height: 90 }]}
+          placeholder="Beskrivelse (placering, omfang, hvem skal udbedre)"
+          placeholderTextColor={colors.muted}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+        />
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>2. Foto</Text>
+        {imageUri ? (
+          <Pressable onPress={() => setShowImage(true)}>
+            <Image style={styles.image} source={{ uri: imageUri }} />
+            <View style={styles.expandHint}>
+              <Ionicons name="expand-outline" size={16} color="#fff" />
+            </View>
           </Pressable>
-        ))}
+        ) : (
+          <View style={styles.imagePlaceholder}>
+            <Ionicons name="camera-outline" size={36} color={colors.muted} />
+            <Text style={styles.placeholderText}>Intet billede endnu</Text>
+          </View>
+        )}
+        <ImageViewer uri={imageUri} visible={showImage} onClose={() => setShowImage(false)} />
+        <View style={styles.row}>
+          <Pressable style={styles.photoButton} onPress={takePhoto}>
+            <Ionicons name="camera-outline" size={20} color={colors.primary} />
+            <Text style={styles.photoButtonText}>Tag billede</Text>
+          </Pressable>
+          <Pressable style={styles.photoButton} onPress={pickImage}>
+            <Ionicons name="images-outline" size={20} color={colors.primary} />
+            <Text style={styles.photoButtonText}>Album</Text>
+          </Pressable>
+        </View>
       </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Titel (fx Revne i puds ved vindue)"
-        value={title}
-        onChangeText={setTitle}
-      />
-      <TextInput
-        style={[styles.input, { height: 90 }]}
-        placeholder="Beskrivelse (placering, omfang, hvem skal udbedre)"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-      />
-
-      {imageUri && <Image style={styles.image} source={{ uri: imageUri }} />}
-      <View style={styles.row}>
-        <Pressable style={styles.smallButton} onPress={takePhoto}>
-          <Text style={styles.smallButtonText}>Tag billede</Text>
-        </Pressable>
-        <Pressable style={styles.smallButton} onPress={pickImage}>
-          <Text style={styles.smallButtonText}>Vælg fra album</Text>
-        </Pressable>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>3. Placering</Text>
+        <PositionPicker
+          coordinate={coordinate}
+          onChange={setCoordinate}
+          color={categoryColor(category)}
+          startRegion={caseRegion}
+        />
       </View>
-
-      <PositionPicker
-        coordinate={coordinate}
-        onChange={setCoordinate}
-        color={categoryColor(category)}
-        startRegion={caseRegion}
-      />
 
       <Pressable style={styles.saveButton} onPress={save} disabled={saving}>
         {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Gem observation</Text>}
@@ -155,56 +197,92 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  section: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
+    ...shadow,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: colors.text,
+  },
   row: {
     flexDirection: 'row',
     gap: 10,
   },
   typeButton: {
     flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.card,
     alignItems: 'center',
   },
   typeText: {
-    fontWeight: '600',
+    fontWeight: 'bold',
     color: colors.text,
   },
   input: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 12,
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    padding: 13,
     fontSize: 16,
+    color: colors.text,
     textAlignVertical: 'top',
   },
   image: {
     width: '100%',
     height: 220,
-    borderRadius: 12,
+    borderRadius: 14,
   },
-  smallButton: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.primary,
+  expandHint: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 8,
+    padding: 6,
+  },
+  imagePlaceholder: {
+    height: 140,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
     alignItems: 'center',
-    backgroundColor: colors.card,
+    justifyContent: 'center',
+    gap: 6,
   },
-  smallButtonText: {
+  placeholderText: {
+    color: colors.muted,
+  },
+  photoButton: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.primaryLight,
+  },
+  photoButtonText: {
     color: colors.primary,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   saveButton: {
-    backgroundColor: colors.primary,
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: colors.accent,
+    padding: 17,
+    borderRadius: 16,
     alignItems: 'center',
     marginBottom: 30,
+    ...shadow,
   },
   saveText: {
     color: '#fff',

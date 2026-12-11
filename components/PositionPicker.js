@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Location from 'expo-location'
 import MapView, { Marker } from './Maps'
 import { colors, defaultRegion } from '../theme'
@@ -52,6 +53,7 @@ export default function PositionPicker({ coordinate, onChange, color, startRegio
         {coordinate && <Marker coordinate={coordinate} pinColor={color} />}
       </MapView>
       <Pressable style={styles.button} onPress={goToMyPosition}>
+        <Ionicons name="navigate-outline" size={18} color={colors.primary} />
         <Text style={styles.buttonText}>Brug min position</Text>
       </Pressable>
     </View>
@@ -61,22 +63,24 @@ export default function PositionPicker({ coordinate, onChange, color, startRegio
 const styles = StyleSheet.create({
   label: {
     color: colors.muted,
+    fontSize: 13,
   },
   map: {
     width: '100%',
     height: 220,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   button: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.card,
+    gap: 6,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.primaryLight,
   },
   buttonText: {
     color: colors.primary,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
 })

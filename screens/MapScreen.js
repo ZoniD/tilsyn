@@ -3,18 +3,21 @@ import { StyleSheet, Text, View } from 'react-native'
 import MapView, { Marker } from '../components/Maps'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { database } from '../firebase'
-import { colors, defaultRegion } from '../theme'
+import { useAuth } from '../AuthContext'
+import { colors, defaultRegion, shadow } from '../theme'
 
 export default function MapScreen({ navigation }) {
+  const { user } = useAuth()
   const [cases, setCases] = useState([])
 
   useEffect(() => {
-    const casesQuery = query(collection(database, 'cases'), where('status', '==', 'aktiv'))
+    const casesQuery = query(collection(database, 'cases'), where('members', 'array-contains', user.email))
     const unsubscribe = onSnapshot(casesQuery, (snapshot) => {
-      setCases(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
+      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+      setCases(list.filter((c) => c.status === 'aktiv'))
     })
     return unsubscribe
-  }, [])
+  }, [user])
 
   function addCaseHere(event) {
     navigation.navigate('NySag', { coordinate: event.nativeEvent.coordinate })
@@ -61,8 +64,9 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 16,
+    padding: 14,
+    ...shadow,
   },
   infoText: {
     textAlign: 'center',

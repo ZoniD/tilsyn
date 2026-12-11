@@ -1,19 +1,21 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
-import { categoryColor, categoryLabel, colors, formatDate } from '../theme'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { categoryColor, categoryLabel, colors, fixedLabel, formatDate, shadow } from '../theme'
 
 export default function ObservationCard({ item, onPress }) {
+  const badgeColor = item.fixed ? colors.fixed : categoryColor(item.category)
+
   return (
     <Pressable style={styles.card} onPress={onPress}>
       <Image style={styles.image} source={{ uri: item.imageUrl }} />
       <View style={styles.info}>
-        <View style={[styles.badge, { backgroundColor: item.fixed ? colors.fixed : categoryColor(item.category) }]}>
-          <Text style={styles.badgeText}>
-            {item.fixed ? 'Udbedret' : categoryLabel(item.category)}
-          </Text>
+        <View style={[styles.badge, { backgroundColor: badgeColor }]}>
+          <Text style={styles.badgeText}>{item.fixed ? fixedLabel(item.category) : categoryLabel(item.category)}</Text>
         </View>
         <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-        <Text style={styles.meta}>{formatDate(item.createdAt)} · {item.createdBy}</Text>
+        <Text style={styles.meta} numberOfLines={1}>{formatDate(item.createdAt)} · {item.createdBy}</Text>
       </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   )
 }
@@ -22,15 +24,17 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 18,
     padding: 10,
+    paddingRight: 14,
     alignItems: 'center',
     gap: 12,
+    ...shadow,
   },
   image: {
-    width: 70,
-    height: 70,
-    borderRadius: 10,
+    width: 72,
+    height: 72,
+    borderRadius: 12,
     backgroundColor: colors.border,
   },
   info: {
@@ -41,7 +45,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   badgeText: {
     color: '#fff',
