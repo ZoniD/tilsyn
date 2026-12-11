@@ -19,7 +19,7 @@ export default function CaseCard({ item, openDefects, onPress }) {
         </View>
         <View style={[styles.badge, { backgroundColor: hasDefects ? colors.defectLight : colors.fixedLight }]}>
           <Text style={[styles.badgeText, { color: hasDefects ? colors.defect : colors.fixed }]}>
-            {hasDefects ? `${openDefects} åbne mangler` : 'Ingen åbne mangler'}
+            {openDefects === 1 ? '1 åben mangel' : hasDefects ? `${openDefects} åbne mangler` : 'Ingen åbne mangler'}
           </Text>
         </View>
       </View>

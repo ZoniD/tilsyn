@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { AuthProvider, useAuth } from './AuthContext'
@@ -18,6 +19,7 @@ const Stack = createNativeStackNavigator()
 
 function Navigation() {
   const { user, loading } = useAuth()
+  const insets = useSafeAreaInsets()
 
   if (loading) {
     return (
@@ -34,7 +36,7 @@ function Navigation() {
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: 'bold' },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: colors.background, paddingBottom: insets.bottom },
       }}
     >
       {user ? (
@@ -56,13 +58,15 @@ function Navigation() {
 
 export default function App() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <NavigationContainer>
-          <Navigation />
-        </NavigationContainer>
-      </AuthProvider>
-      <StatusBar style="light" />
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <AuthProvider>
+          <NavigationContainer>
+            <Navigation />
+          </NavigationContainer>
+        </AuthProvider>
+        <StatusBar style="light" />
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   )
 }
